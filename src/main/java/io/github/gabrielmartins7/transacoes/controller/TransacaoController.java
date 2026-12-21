@@ -6,6 +6,7 @@ import io.github.gabrielmartins7.transacoes.service.TransacaoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,5 +27,11 @@ public class TransacaoController {
     public ResponseEntity<Void> receber(@Valid @RequestBody TransacaoRequest request) {
         service.adicionar(new Transacao(request.valor(), request.dataHora()));
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> limpar() {
+        service.limpar();
+        return ResponseEntity.ok().build();
     }
 }

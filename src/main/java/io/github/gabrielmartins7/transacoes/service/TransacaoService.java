@@ -23,4 +23,9 @@ public class TransacaoService {
         transacoes.add(transacao);
         log.info("Transacao registrada: valor={}, dataHora={}", transacao.valor(), transacao.dataHora());
     }
+
+    public void limpar() {
+        transacoes.clear();
+        log.info("Transacoes apagadas");
+    }
 }
