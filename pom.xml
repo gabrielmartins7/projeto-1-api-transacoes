@@ -28,8 +28,15 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<springdoc.version>3.3.0</springdoc.version>
 	</properties>
 	<dependencies>
+		<!-- Gera a documentação OpenAPI e a tela do Swagger UI a partir dos controllers. -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>

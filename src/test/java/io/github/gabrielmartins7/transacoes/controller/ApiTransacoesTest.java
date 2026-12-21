@@ -136,4 +136,13 @@ class ApiTransacoesTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.measurements[0].value").value(2.0));
     }
+
+    @Test
+    void documentacaoOpenApiListaOsEndpoints() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/transacao'].post").exists())
+                .andExpect(jsonPath("$.paths['/transacao'].delete").exists())
+                .andExpect(jsonPath("$.paths['/estatistica'].get").exists());
+    }
 }
