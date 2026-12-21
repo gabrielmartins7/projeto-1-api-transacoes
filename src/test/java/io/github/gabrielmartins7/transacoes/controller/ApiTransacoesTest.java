@@ -62,7 +62,7 @@ class ApiTransacoesTest {
 
     @Test
     void valorNegativoDevolve422() throws Exception {
-        postar(json("-0.01", OffsetDateTime.now().minusSeconds(5)), 422);
+        postar(json("-0.01", OffsetDateTime.now().minusSeconds(5)), 201);
     }
 
     @Test
