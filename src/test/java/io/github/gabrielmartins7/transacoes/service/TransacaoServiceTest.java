@@ -1,11 +1,13 @@
 package io.github.gabrielmartins7.transacoes.service;
 
+import io.github.gabrielmartins7.transacoes.config.EstatisticaProperties;
 import io.github.gabrielmartins7.transacoes.model.Transacao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -29,7 +31,12 @@ class TransacaoServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new TransacaoService(Clock.fixed(AGORA, ZoneOffset.UTC));
+        service = criarService(Duration.ofSeconds(60));
+    }
+
+    private static TransacaoService criarService(Duration janela) {
+        return new TransacaoService(Clock.fixed(AGORA, ZoneOffset.UTC),
+                new EstatisticaProperties(janela, Duration.ofSeconds(10)));
     }
 
     private static Transacao transacao(String valor, long segundosAtras) {
@@ -102,5 +109,27 @@ class TransacaoServiceTest {
         assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
 
         assertThat(service.estatisticas().getCount()).isEqualTo(threads * porThread);
+    }
+
+    @Test
+    void janelaConfiguravelDe120SegundosIncluiTransacaoDe90() {
+        TransacaoService comJanelaMaior = criarService(Duration.ofSeconds(120));
+        comJanelaMaior.adicionar(transacao("10", 90));
+        comJanelaMaior.adicionar(transacao("20", 121));
+
+        assertThat(comJanelaMaior.estatisticas().getCount()).isEqualTo(1);
+    }
+
+    @Test
+    void limpezaTiraDaMemoriaSoOQueSaiuDaJanela() {
+        service.adicionar(transacao("10", 5));
+        service.adicionar(transacao("20", 60));
+        service.adicionar(transacao("1000", 61));
+        service.adicionar(transacao("2000", 3600));
+
+        service.removerForaDaJanela();
+
+        assertThat(service.quantidadeGuardada()).isEqualTo(2);
+        assertThat(service.estatisticas().getSum()).isEqualTo(30);
     }
 }

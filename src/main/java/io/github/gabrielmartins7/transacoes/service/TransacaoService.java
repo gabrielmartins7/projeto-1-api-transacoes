@@ -1,8 +1,10 @@
 package io.github.gabrielmartins7.transacoes.service;
 
+import io.github.gabrielmartins7.transacoes.config.EstatisticaProperties;
 import io.github.gabrielmartins7.transacoes.model.Transacao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -20,13 +22,13 @@ public class TransacaoService {
 
     private static final Logger log = LoggerFactory.getLogger(TransacaoService.class);
 
-    private static final long JANELA_SEGUNDOS = 60;
-
     private final Queue<Transacao> transacoes = new ConcurrentLinkedQueue<>();
     private final Clock relogio;
+    private final EstatisticaProperties propriedades;
 
-    public TransacaoService(Clock relogio) {
+    public TransacaoService(Clock relogio, EstatisticaProperties propriedades) {
         this.relogio = relogio;
+        this.propriedades = propriedades;
     }
 
     public void adicionar(Transacao transacao) {
@@ -40,11 +42,11 @@ public class TransacaoService {
     }
 
     /**
-     * Estatísticas das transações dos últimos 60 segundos.
+     * Estatísticas das transações dentro da janela configurada (60 s por padrão).
      */
     public DoubleSummaryStatistics estatisticas() {
         long inicio = System.nanoTime();
-        OffsetDateTime limite = OffsetDateTime.now(relogio).minusSeconds(JANELA_SEGUNDOS);
+        OffsetDateTime limite = inicioDaJanela();
 
         DoubleSummaryStatistics estatisticas = transacoes.stream()
                 .filter(t -> !t.dataHora().isBefore(limite))
@@ -55,5 +57,28 @@ public class TransacaoService {
                 estatisticas.getCount(), transacoes.size(),
                 (System.nanoTime() - inicio) / 1_000);
         return estatisticas;
+    }
+
+    /**
+     * Tira da memória o que já saiu da janela e nunca mais vai entrar no cálculo.
+     * Sem isso, a fila cresceria sem limite enquanto a aplicação estiver no ar.
+     */
+    @Scheduled(fixedDelayString = "${estatistica.limpeza:10s}")
+    public void removerForaDaJanela() {
+        OffsetDateTime limite = inicioDaJanela();
+        int antes = transacoes.size();
+        transacoes.removeIf(t -> t.dataHora().isBefore(limite));
+        int removidas = antes - transacoes.size();
+        if (removidas > 0) {
+            log.info("Limpeza: {} transacoes fora da janela removidas da memoria", removidas);
+        }
+    }
+
+    public int quantidadeGuardada() {
+        return transacoes.size();
+    }
+
+    private OffsetDateTime inicioDaJanela() {
+        return OffsetDateTime.now(relogio).minus(propriedades.janela());
     }
 }
