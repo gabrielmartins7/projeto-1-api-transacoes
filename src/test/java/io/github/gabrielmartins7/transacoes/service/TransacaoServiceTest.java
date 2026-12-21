@@ -1,6 +1,7 @@
 package io.github.gabrielmartins7.transacoes.service;
 
 import io.github.gabrielmartins7.transacoes.config.EstatisticaProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.github.gabrielmartins7.transacoes.model.Transacao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,8 @@ class TransacaoServiceTest {
 
     private static TransacaoService criarService(Duration janela) {
         return new TransacaoService(Clock.fixed(AGORA, ZoneOffset.UTC),
-                new EstatisticaProperties(janela, Duration.ofSeconds(10)));
+                new EstatisticaProperties(janela, Duration.ofSeconds(10)),
+                new SimpleMeterRegistry());
     }
 
     private static Transacao transacao(String valor, long segundosAtras) {

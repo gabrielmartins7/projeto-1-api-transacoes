@@ -119,4 +119,21 @@ class ApiTransacoesTest {
         mvc.perform(get("/estatistica"))
                 .andExpect(jsonPath("$.count").value(0));
     }
+
+    @Test
+    void healthCheckRespondeUp() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void metricaDeTransacoesGuardadasAcompanhaOPost() throws Exception {
+        postar(json("10", OffsetDateTime.now().minusSeconds(5)), 201);
+        postar(json("20", OffsetDateTime.now().minusSeconds(5)), 201);
+
+        mvc.perform(get("/actuator/metrics/transacoes.guardadas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.measurements[0].value").value(2.0));
+    }
 }
